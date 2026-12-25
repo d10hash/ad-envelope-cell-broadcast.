@@ -213,7 +213,8 @@ async function render() {
   document.querySelectorAll("[data-route]").forEach(a=>a.classList.toggle("active",a.dataset.route===route));
   const views={dashboard,campaigns:campaignsPage,geography,simulator,relay,reports,settings,cellular};
   root.innerHTML=await views[route]();
-  if(route==="settings") document.querySelector("#sw-state").textContent=("serviceWorker" in navigator)?"Disponible si HTTPS":"Non pris en charge";\n  if(route==="cellular") { window.__aeCellSnapshot = null; }
+  if(route==="settings") document.querySelector("#sw-state").textContent=("serviceWorker" in navigator)?"Disponible si HTTPS":"Non pris en charge";
+  if(route==="cellular") { window.__aeCellSnapshot = null; }
 }
 function formValues(form) { return Object.fromEntries(new FormData(form).entries()); }
 async function onSubmit(event) {
@@ -250,7 +251,11 @@ async function onSubmit(event) {
 async function onClick(event) {
   const target=event.target.closest("[data-action]"); if(!target)return;
   const {action,id}=target.dataset;
-  if(action==="scan-cells"){window.__aeCellSnapshot=null;await scanCellRadio();return;}\n  if(action==="save-cell-key"){const value=document.querySelector("#opencellid-key")?.value.trim()||"";if(value)localStorage.setItem("ae.opencellid.key",value);else localStorage.removeItem("ae.opencellid.key");notify("Clé OpenCelliD enregistrée sur cet appareil.");return;}\n  if(action==="map-cells"){await mapCellRadio();return;}\n  if(action==="map-area-cells"){await mapAreaCellRadio();return;}\n  if(action==="new"){root.innerHTML=campaignForm();titleNode.textContent="Nouvelle campagne";return;}
+  if(action==="scan-cells"){window.__aeCellSnapshot=null;await scanCellRadio();return;}
+  if(action==="save-cell-key"){const value=document.querySelector("#opencellid-key")?.value.trim()||"";if(value)localStorage.setItem("ae.opencellid.key",value);else localStorage.removeItem("ae.opencellid.key");notify("Clé OpenCelliD enregistrée sur cet appareil.");return;}
+  if(action==="map-cells"){await mapCellRadio();return;}
+  if(action==="map-area-cells"){await mapAreaCellRadio();return;}
+  if(action==="new"){root.innerHTML=campaignForm();titleNode.textContent="Nouvelle campagne";return;}
   if(action==="go-campaigns"){setRoute("campaigns");return;}
   if(action==="go-simulator"){setRoute("simulator");return;}
   if(action==="edit"){const c=campaigns.find(x=>x.id===id);if(c){root.innerHTML=campaignForm(c);titleNode.textContent="Modifier la campagne";}return;}
