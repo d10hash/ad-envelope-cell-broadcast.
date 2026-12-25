@@ -1,11 +1,11 @@
-name: Validate application
+name: Validate and package application
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 jobs:
-  test:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,5 +15,14 @@ jobs:
       - run: npm test
       - name: Check JavaScript syntax
         run: |
-          find src tests -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          find src tests scripts -type f -name '*.js' -o -type f -name '*.mjs' | while read file; do node --check "$file"; done
           node --check service-worker.js
+      - name: Build PWA distribution
+        run: npm run build
+      - name: Upload downloadable PWA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ad-envelope-pwa
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
