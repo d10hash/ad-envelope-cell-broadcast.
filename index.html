@@ -8,7 +8,9 @@
   <title>AD ENVELOPE</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles/main.css">\n  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">\n  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link rel="stylesheet" href="./styles/main.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +21,8 @@
       <nav class="nav-list" aria-label="Navigation principale">
         <a href="#dashboard" data-route="dashboard">Vue générale</a>
         <a href="#campaigns" data-route="campaigns">Campagnes</a>
-        <a href="#geography" data-route="geography">Ciblage géographique</a>\n        <a href="#cellular" data-route="cellular">Réseau mobile & antennes</a>
+        <a href="#geography" data-route="geography">Ciblage géographique</a>
+        <a href="#cellular" data-route="cellular">Réseau mobile & antennes</a>
         <a href="#simulator" data-route="simulator">Simulateur</a>
         <a href="#relay" data-route="relay">Partage volontaire</a>
         <a href="#reports" data-route="reports">Rapports & exports</a>
@@ -27,6 +30,7 @@
       </nav>
       <div class="sidebar-foot"><span class="status-dot"></span> Mode local · Aucun CBC connecté</div>
     </aside>
+    <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Fermer le menu" tabindex="-1"></button>
     <main class="main-area">
       <header class="topbar">
         <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Ouvrir le menu">☰</button>
