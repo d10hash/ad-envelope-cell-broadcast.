@@ -20,6 +20,10 @@ function openDatabase() {
   return dbPromise;
 }
 
+export async function getStorageMode() {
+  return await openDatabase() ? "indexeddb" : "memory";
+}
+
 async function transact(storeName, mode, action) {
   const db = await openDatabase();
   if (!db) return action(null);
