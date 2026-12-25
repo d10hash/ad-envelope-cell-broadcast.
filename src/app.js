@@ -97,7 +97,7 @@ async function reports() {
 async function settings() {
   const storageMode = await getStorageMode();
   return heading("CONFIGURATION","Paramètres","État de l'application et gestion de vos données locales.")+
-  `<div class="grid two-col">${panel('<h2>État des services</h2><div class="metric-row"><span>Application</span><strong>Prototype PWA</strong></div><div class="metric-row"><span>Base locale</span><strong>' + (storageMode === "indexeddb" ? "IndexedDB persistant" : "Mémoire temporaire (non persistante)") + '</strong></div><div class="metric-row"><span>Service Worker</span><strong id="sw-state">Vérification…</strong></div><div class="metric-row"><span>Adaptateur Cell Broadcast</span><strong>DÉSACTIVÉ</strong></div>')}${panel('<h2>Gestion des données</h2><p>La suppression est définitive pour les données stockées localement dans ce navigateur.</p>'+button("Effacer toutes les données locales","clear-data","btn danger")+'<div class="divider"></div><div class="notice">Aucune donnée n&#39;est envoyée vers un serveur par cette version.</div>')}</div>`;
+  `<div class="grid two-col">${panel('<h2>État des services</h2><div class="metric-row"><span>Application</span><strong>${window.AndroidBridge ? "Application Android embarquée" : "Prototype PWA"}</strong></div><div class="metric-row"><span>Base locale</span><strong>' + (storageMode === "indexeddb" ? "IndexedDB persistant" : "Mémoire temporaire (non persistante)") + '</strong></div><div class="metric-row"><span>Service Worker</span><strong id="sw-state">Vérification…</strong></div><div class="metric-row"><span>Adaptateur Cell Broadcast</span><strong>DÉSACTIVÉ</strong></div>')}${panel('<h2>Gestion des données</h2><p>La suppression est définitive pour les données stockées localement dans ce navigateur.</p>'+button("Effacer toutes les données locales","clear-data","btn danger")+'<div class="divider"></div><div class="notice">Aucune donnée n&#39;est envoyée vers un serveur par cette version.</div>')}</div>`;
 }
 async function render() {
   await refresh();
@@ -135,7 +135,7 @@ async function onSubmit(event) {
   if(form.id==="share-form") {
     event.preventDefault(); const c=campaigns.find(x=>x.id===formValues(form).campaignId); if(!c)return;
     const text=`${c.title}\n\n${c.message}\n\n— Partagé volontairement via AD ENVELOPE`;
-    try { if(navigator.share) await navigator.share({title:c.title,text}); else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);notify("Texte copié. Vous pouvez le partager.");} else {notify("Partage non disponible sur ce navigateur.");return;} await log("Partage initié",c.title); }
+    try { if(navigator.share) await navigator.share({title:c.title,text}); else if(window.AndroidBridge?.shareText) window.AndroidBridge.shareText(c.title,text,"text/plain"); else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);notify("Texte copié. Vous pouvez le partager.");} else {notify("Partage non disponible sur ce navigateur.");return;} await log("Partage initié",c.title); }
     catch(error){if(error.name!=="AbortError")notify("Le partage n'a pas pu être ouvert.");}
   }
 }
