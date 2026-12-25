@@ -222,8 +222,10 @@ public final class MainActivity extends Activity {
             reader.close();
             JSONObject response = new JSONObject(body.toString());
             response.put("httpStatus", status);
-            response.put("ok", status == 200 && response.optDouble("lat", Double.NaN) == response.optDouble("lat", Double.NaN)
-                    && response.has("lat") && response.has("lon"));
+            double latitudeResult = response.optDouble("lat", Double.NaN);
+            double longitudeResult = response.optDouble("lon", Double.NaN);
+            response.put("ok", status == 200 && !Double.isNaN(latitudeResult) && !Double.isInfinite(latitudeResult)
+                    && !Double.isNaN(longitudeResult) && !Double.isInfinite(longitudeResult));
             return response.toString();
         } catch (Exception error) {
             JSONObject failed = new JSONObject();
@@ -247,8 +249,9 @@ public final class MainActivity extends Activity {
         HttpURLConnection connection = null;
         try {
             if (key == null || key.trim().isEmpty()) return errorResponse("API_KEY_REQUIRED");
-            if (!Double.isFinite(latitude) || !Double.isFinite(longitude) || latitude < -90 || latitude > 90
-                    || longitude < -180 || longitude > 180 || !Double.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 30)
+            if (Double.isNaN(latitude) || Double.isInfinite(latitude) || Double.isNaN(longitude) || Double.isInfinite(longitude)
+                    || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180
+                    || Double.isNaN(radiusKm) || Double.isInfinite(radiusKm) || radiusKm <= 0 || radiusKm > 30)
                 return errorResponse("INVALID_AREA");
             double latDelta = radiusKm / 111.32;
             double lonDelta = radiusKm / (111.32 * Math.max(0.1, Math.cos(Math.toRadians(latitude))));
