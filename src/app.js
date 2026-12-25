@@ -130,11 +130,13 @@ async function mapAreaCellRadio() {
     notify(error.code === 1 ? "Autorisez la localisation précise puis réessayez." : "Position GPS indisponible. Activez la localisation du téléphone.");
   }, { enableHighAccuracy:true, timeout:20000, maximumAge:60000 });
 }
-\nwindow.onCellPermissionsResult = granted => {
+
+window.onCellPermissionsResult = granted => {
   window.__aeCellSnapshot = null;
   if (granted) { scanCellRadio(); } else notify("Autorisations refusées : lecture radio indisponible.");
 };
-\nfunction campaignRows(items) {
+
+function campaignRows(items) {
   if (!items.length) return '<div class="empty">Aucune campagne pour le moment. Créez votre première campagne.</div>';
   return `<div class="table-wrap"><table><thead><tr><th>Campagne</th><th>Statut</th><th>Dernière modification</th><th>Zone</th><th>Actions</th></tr></thead><tbody>${items.map(c => `<tr><td><strong>${escapeHTML(c.title)}</strong><br><span class="muted">${escapeHTML(c.message.slice(0,58))}${c.message.length>58?"…":""}</span></td><td>${badge(c.status)}</td><td>${dateFmt(c.updatedAt)}</td><td>${c.radiusKm != null && c.radiusKm !== "" ? fmt(c.radiusKm)+" km" : "Non définie"}</td><td><div class="actions">${button("Modifier","edit","btn small light",`data-id="${escapeHTML(c.id)}"`)}${button(c.status==="archived"?"Réactiver":"Archiver","archive","btn small light",`data-id="${escapeHTML(c.id)}"`)}${button("Supprimer","delete","btn small danger",`data-id="${escapeHTML(c.id)}"`)}</div></td></tr>`).join("")}</tbody></table></div>`;
 }
