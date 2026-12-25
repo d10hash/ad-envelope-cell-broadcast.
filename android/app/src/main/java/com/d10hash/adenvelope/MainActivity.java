@@ -1,12 +1,19 @@
 package com.d10hash.adenvelope;
 
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import java.security.MessageDigest;
+import java.util.Locale;
 
 import android.app.Activity;
 import androidx.webkit.WebViewAssetLoader;
@@ -62,6 +69,32 @@ public final class MainActivity extends Activity {
     }
 
     private final class NativeBridge {
+        @JavascriptInterface
+        public String getSigningCertificateSha256() {
+            try {
+                PackageManager manager = getPackageManager();
+                PackageInfo info;
+                Signature[] signatures;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    info = manager.getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                    signatures = info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
+                } else {
+                    info = manager.getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES);
+                    signatures = info.signatures;
+                }
+                if (signatures == null || signatures.length == 0) return "Indisponible";
+                byte[] digest = MessageDigest.getInstance("SHA-256").digest(signatures[0].toByteArray());
+                StringBuilder fingerprint = new StringBuilder();
+                for (byte value : digest) {
+                    if (fingerprint.length() > 0) fingerprint.append(':');
+                    fingerprint.append(String.format(Locale.US, "%02X", value & 0xFF));
+                }
+                return fingerprint.toString();
+            } catch (Exception error) {
+                return "Indisponible";
+            }
+        }
+
         @JavascriptInterface
         public void shareText(String title, String text, String mimeType) {
             runOnUiThread(() -> {
