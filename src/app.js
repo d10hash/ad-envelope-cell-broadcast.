@@ -35,7 +35,7 @@ function cellular() {
   return heading("DIAGNOSTIC RADIO","Réseau mobile & antennes","Lecture des cellules exposées par le modem Android et cartographie des positions connues.",button("Lire les cellules du téléphone","scan-cells","btn primary")) +
     `<div class="grid two-col">
       ${panel('<h2>Accès au modem</h2><div class="notice info">Le téléphone lit les informations radio que son modem et Android autorisent à exposer. Android peut ne fournir que la cellule enregistrée ou une liste partielle de voisines.</div><div class="metric-row"><span>Source</span><strong>${native ? "Android TelephonyManager" : "Non disponible en mode Web"}</strong></div><div class="metric-row"><span>Technologies</span><strong>GSM · UMTS · LTE · NR</strong></div><div class="metric-row"><span>Cellule active</span><strong id="serving-cell-status">En attente de lecture</strong></div><p class="help">Autorisations : localisation précise et état du téléphone. Aucune émission ni modification du réseau.</p>') }
-      ${panel('<h2>Base cartographique OpenCelliD</h2><p>Une clé API OpenCelliD est nécessaire pour rechercher les coordonnées estimées des cellules observées.</p><div class="field"><label for="opencellid-key">Clé API personnelle</label><input id="opencellid-key" type="password" autocomplete="off" value="${escapeHTML(key)}" placeholder="Votre clé OpenCelliD"></div><div class="actions" style="margin-top:10px">'+button("Enregistrer la clé","save-cell-key","btn light")+' '+button("Cartographier les cellules","map-cells","btn primary")+'</div><p class="help">La clé est conservée uniquement dans le stockage local de cette application et envoyée à OpenCelliD lors des recherches. Attribution : OpenCelliD, licence CC BY-SA 4.0.</p>') }
+      ${panel('<h2>Base cartographique OpenCelliD</h2><p>Une clé API OpenCelliD est nécessaire pour rechercher les coordonnées estimées des cellules observées.</p><div class="field"><label for="opencellid-key">Clé API personnelle</label><input id="opencellid-key" type="password" autocomplete="off" value="${escapeHTML(key)}" placeholder="Votre clé OpenCelliD"></div><div class="actions" style="margin-top:10px">'+button("Enregistrer la clé","save-cell-key","btn light")+' '+button("Cartographier les cellules observées","map-cells","btn primary") + button("Cartographier les antennes du secteur","map-area-cells","btn light")+'</div><p class="help">La clé est conservée uniquement dans le stockage local de cette application et envoyée à OpenCelliD lors des recherches. Attribution : OpenCelliD, licence CC BY-SA 4.0.</p>') }
     </div>
     ${panel('<div class="row-head"><h2>Cellules détectées</h2><span class="muted" id="cell-count">Aucune lecture</span></div><div id="cell-results" class="empty">Appuyez sur « Lire les cellules du téléphone » pour commencer.</div>')}
     ${panel('<div class="row-head"><h2>Carte des cellules</h2><span class="muted" id="map-status">Coordonnées non chargées</span></div><div id="cell-map" class="cell-map"></div><p class="help">Les points sont des positions estimées de cellules logiques issues d’OpenCelliD, pas une preuve de l’emplacement exact d’un pylône. Plusieurs cellules peuvent partager un même site physique.</p>')}`;
@@ -93,7 +93,44 @@ async function mapCellRadio() {
   status.textContent = found.length + " position(s) trouvée(s) sur " + eligible.length + " cellule(s) recherchée(s).";
   if (!found.length) notify("Aucune position connue pour ces identifiants dans OpenCelliD.");
 }
-window.onCellPermissionsResult = granted => {
+async function mapAreaCellRadio() {
+  const key = localStorage.getItem("ae.opencellid.key") || "";
+  if (!key) { notify("Ajoutez votre clé API OpenCelliD."); return; }
+  if (!window.AndroidBridge?.lookupArea) { notify("La cartographie de secteur exige l’APK Android."); return; }
+  const status = document.querySelector("#map-status");
+  status.textContent = "Obtention de la position GPS…";
+  if (!navigator.geolocation) { status.textContent = "GPS indisponible"; notify("La géolocalisation n’est pas disponible dans ce WebView."); return; }
+  navigator.geolocation.getCurrentPosition(position => {
+    try {
+      const lat = position.coords.latitude, lon = position.coords.longitude;
+      const serving = (window.__aeCellSnapshot?.cells || []).find(cell => cell.registered);
+      const mcc = serving?.mcc || "613";
+      const radius = 5;
+      status.textContent = "Recherche OpenCelliD autour de votre position…";
+      const raw = window.AndroidBridge.lookupArea(key, lat, lon, radius, mcc);
+      const result = JSON.parse(raw);
+      if (!result.ok) { status.textContent = "Recherche impossible"; notify(result.error || "Erreur OpenCelliD."); return; }
+      const cells = result.cells || [];
+      if (!window.L) { status.textContent = "Bibliothèque cartographique indisponible"; return; }
+      const mapNode = document.querySelector("#cell-map");
+      if (window.__aeLeafletMap) window.__aeLeafletMap.remove();
+      const map = window.L.map(mapNode).setView([lat,lon], 13);
+      window.__aeLeafletMap = map;
+      window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" }).addTo(map);
+      window.L.circle([lat,lon], { radius:position.coords.accuracy || 30, color:"#315f9d", fillOpacity:0.08 }).addTo(map).bindPopup("Position du téléphone (précision GPS déclarée : "+Math.round(position.coords.accuracy||0)+" m)");
+      for (const cell of cells) {
+        const marker = window.L.circleMarker([Number(cell.lat),Number(cell.lon)], { radius:7, color:"#168765", fillOpacity:0.75 }).addTo(map);
+        marker.bindPopup("<strong>Cellule répertoriée</strong><br>"+escapeHTML(cell.radio||"Radio inconnue")+" · CID "+escapeHTML(cell.cellid)+"<br>MCC/MNC "+escapeHTML(cell.mcc)+"/"+escapeHTML(cell.mnc)+" · LAC/TAC "+escapeHTML(cell.lac)+"<br>Rayon estimé : "+escapeHTML(cell.range||"—")+" m · Observations : "+escapeHTML(cell.samples||"—"));
+      }
+      status.textContent = cells.length+" cellule(s) dans la base sur un rayon de "+radius+" km · limite API 50 résultats.";
+      if (!cells.length) notify("Aucune cellule répertoriée dans cette zone. Cela ne prouve pas l’absence d’antennes.");
+    } catch (error) { status.textContent = "Erreur de lecture"; notify("La réponse cartographique est invalide."); }
+  }, error => {
+    status.textContent = "Position GPS non obtenue";
+    notify(error.code === 1 ? "Autorisez la localisation précise puis réessayez." : "Position GPS indisponible. Activez la localisation du téléphone.");
+  }, { enableHighAccuracy:true, timeout:20000, maximumAge:60000 });
+}
+\nwindow.onCellPermissionsResult = granted => {
   window.__aeCellSnapshot = null;
   if (granted) { scanCellRadio(); } else notify("Autorisations refusées : lecture radio indisponible.");
 };
@@ -211,7 +248,7 @@ async function onSubmit(event) {
 async function onClick(event) {
   const target=event.target.closest("[data-action]"); if(!target)return;
   const {action,id}=target.dataset;
-  if(action==="scan-cells"){window.__aeCellSnapshot=null;await scanCellRadio();return;}\n  if(action==="save-cell-key"){const value=document.querySelector("#opencellid-key")?.value.trim()||"";if(value)localStorage.setItem("ae.opencellid.key",value);else localStorage.removeItem("ae.opencellid.key");notify("Clé OpenCelliD enregistrée sur cet appareil.");return;}\n  if(action==="map-cells"){await mapCellRadio();return;}\n  if(action==="new"){root.innerHTML=campaignForm();titleNode.textContent="Nouvelle campagne";return;}
+  if(action==="scan-cells"){window.__aeCellSnapshot=null;await scanCellRadio();return;}\n  if(action==="save-cell-key"){const value=document.querySelector("#opencellid-key")?.value.trim()||"";if(value)localStorage.setItem("ae.opencellid.key",value);else localStorage.removeItem("ae.opencellid.key");notify("Clé OpenCelliD enregistrée sur cet appareil.");return;}\n  if(action==="map-cells"){await mapCellRadio();return;}\n  if(action==="map-area-cells"){await mapAreaCellRadio();return;}\n  if(action==="new"){root.innerHTML=campaignForm();titleNode.textContent="Nouvelle campagne";return;}
   if(action==="go-campaigns"){setRoute("campaigns");return;}
   if(action==="go-simulator"){setRoute("simulator");return;}
   if(action==="edit"){const c=campaigns.find(x=>x.id===id);if(c){root.innerHTML=campaignForm(c);titleNode.textContent="Modifier la campagne";}return;}
