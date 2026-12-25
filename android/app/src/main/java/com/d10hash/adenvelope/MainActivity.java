@@ -19,7 +19,7 @@ import android.telephony.TelephonyManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
+import android.webkit.WebViewClient;\nimport android.webkit.WebChromeClient;\nimport android.webkit.GeolocationPermissions;
 import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONArray;
@@ -56,7 +56,7 @@ public final class MainActivity extends Activity {
         webView.getSettings().setDatabaseEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
         webView.getSettings().setAllowContentAccess(false);
-        webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);\n        webView.getSettings().setGeolocationEnabled(true);\n        webView.setWebChromeClient(new WebChromeClient() {\n            @Override\n            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {\n                callback.invoke(origin, hasCellPermissions(), false);\n            }\n        });
         webView.addJavascriptInterface(new NativeBridge(), "AndroidBridge");
 
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
