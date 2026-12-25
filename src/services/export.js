@@ -17,11 +17,11 @@ export function campaignsToCSV(campaigns) {
   const columns = ["id","title","status","createdAt","updatedAt","latitude","longitude","radiusKm","message"];
   const escape = value => {
     let text = String(value ?? "");
-    if (typeof value === "string" && /^\\s*[=+@\\-]/.test(text)) text = "'" + text;
+    if (typeof value === "string" && /^\s*[=+@-]/.test(text)) text = "'" + text;
     return '"' + text.replaceAll('"', '""') + '"';
   };
   const rows = [columns.join(","), ...campaigns.map(item => columns.map(key => escape(item[key])).join(","))];
-  return "\\uFEFF" + rows.join("\\r\\n");
+  return "\uFEFF" + rows.join("\r\n");
 }
 
 export function exportCSV(campaigns) {
