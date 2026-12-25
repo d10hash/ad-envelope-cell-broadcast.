@@ -345,6 +345,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String lookupArea(String key, double latitude, double longitude, double radiusKm, String mcc) {
+            return lookupOpenCellIdArea(key, latitude, longitude, radiusKm, mcc);
+        }
+
+        @JavascriptInterface
         public void shareText(String title, String text, String mimeType) {
             runOnUiThread(() -> {
                 String safeType = ("text/csv".equals(mimeType) || "application/json".equals(mimeType)) ? mimeType : "text/plain";
