@@ -235,7 +235,51 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private final class NativeBridge {
+
+    private static String lookupOpenCellIdArea(String key, double latitude, double longitude, double radiusKm, String mcc) {
+        HttpURLConnection connection = null;
+        try {
+            if (key == null || key.trim().isEmpty()) return "{\\"ok\\":false,\\"error\\":\\"API_KEY_REQUIRED\\"}";
+            if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || radiusKm <= 0 || radiusKm > 30)
+                return "{\\"ok\\":false,\\"error\\":\\"INVALID_AREA\\"}";
+            double latDelta = radiusKm / 111.32;
+            double lonDelta = radiusKm / (111.32 * Math.max(0.1, Math.cos(Math.toRadians(latitude))));
+            String bbox = (latitude - latDelta) + "," + (longitude - lonDelta) + "," + (latitude + latDelta) + "," + (longitude + lonDelta);
+            String query = "key=" + URLEncoder.encode(key.trim(), "UTF-8")
+                    + "&BBOX=" + URLEncoder.encode(bbox, "UTF-8")
+                    + "&mcc=" + URLEncoder.encode(mcc == null ? "" : mcc, "UTF-8")
+                    + "&limit=50&offset=0&format=json";
+            URL url = new URL("https://opencellid.org/cell/getInArea?" + query);
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
+            connection.setRequestProperty("Accept", "application/json");
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream();
+            if (stream == null) return "{\\"ok\\":false,\\"error\\":\\"HTTP_" + status + "\\"}";
+            BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+            StringBuilder body = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) body.append(line);
+            reader.close();
+            JSONObject response = new JSONObject(body.toString());
+            response.put("ok", status == 200 && response.has("cells"));
+            response.put("httpStatus", status);
+            response.put("queryLatitude", latitude);
+            response.put("queryLongitude", longitude);
+            response.put("queryRadiusKm", radiusKm);
+            return response.toString();
+        } catch (Exception error) {
+            JSONObject failed = new JSONObject();
+            try { failed.put("ok", false); failed.put("error", "AREA_LOOKUP_FAILED"); failed.put("message", error.getClass().getSimpleName()); }
+            catch (JSONException ignored) { }
+            return failed.toString();
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+\n    private final class NativeBridge {
         @JavascriptInterface
         public String getSigningCertificateSha256() {
             try {
