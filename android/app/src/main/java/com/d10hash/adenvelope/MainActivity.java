@@ -8,11 +8,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
+import android.app.Activity;
 import androidx.webkit.WebViewAssetLoader;
 
-public final class MainActivity extends AppCompatActivity {
+public final class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private WebView webView;
 
@@ -59,14 +58,6 @@ public final class MainActivity extends AppCompatActivity {
         setContentView(webView);
         webView.loadUrl("https://" + APP_HOST + "/assets/index.html");
 
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack();
-                else finish();
-            }
-        });
-
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
     }
 
@@ -83,6 +74,12 @@ public final class MainActivity extends AppCompatActivity {
                 startActivity(Intent.createChooser(send, "Partager avec"));
             });
         }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
     }
 
     @Override
