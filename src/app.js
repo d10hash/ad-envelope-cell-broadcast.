@@ -95,6 +95,10 @@ async function mapCellRadio() {
 }
 async function mapAreaCellRadio() {
   const key = localStorage.getItem("ae.opencellid.key") || "";
+  if (window.AndroidBridge?.getCellSnapshot) {
+    try { const snapshot = JSON.parse(window.AndroidBridge.getCellSnapshot()); if (snapshot.error === "PERMISSION_REQUIRED") { window.AndroidBridge.requestCellPermissions(); notify("Accordez les autorisations puis relancez la cartographie."); return; } if (snapshot.ok) window.__aeCellSnapshot = snapshot; }
+    catch (error) { notify("Lecture des informations radio impossible."); return; }
+  }
   if (!key) { notify("Ajoutez votre clé API OpenCelliD."); return; }
   if (!window.AndroidBridge?.lookupArea) { notify("La cartographie de secteur exige l’APK Android."); return; }
   const status = document.querySelector("#map-status");
