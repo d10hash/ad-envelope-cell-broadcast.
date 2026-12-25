@@ -27,7 +27,7 @@ export function simulateVoluntarySpread({ initial = 1, probability = 0.2, contac
   const finite = [initial, probability, contacts, duplicateRate, audienceCap, generations].every(Number.isFinite);
   if (!finite) throw new TypeError("Tous les paramètres doivent être numériques.");
   if (initial < 0 || probability < 0 || probability > 1 || contacts < 0 || duplicateRate < 0 || duplicateRate > 1 || audienceCap < 0 || generations < 0) throw new RangeError("Paramètres hors limites.");
-  if (!Number.isInteger(generations) || !Number.isInteger(audienceCap)) throw new RangeError("Générations et plafond doivent être des entiers.");
+  if (!Number.isInteger(initial) || !Number.isInteger(generations) || !Number.isInteger(audienceCap)) throw new RangeError("Population initiale, générations et plafond doivent être des entiers.");
   const cap = Math.floor(audienceCap);
   let current = Math.min(initial, cap);
   let reached = current;
