@@ -6,7 +6,7 @@ import { exportJSON, exportCSV } from "./services/export.js";
 const root = document.querySelector("#app");
 const titleNode = document.querySelector("#page-title");
 const sidebar = document.querySelector("#sidebar");
-const routeNames = { dashboard:"Vue générale", campaigns:"Campagnes", geography:"Ciblage géographique", simulator:"Simulateur", relay:"Partage volontaire", reports:"Rapports & exports", settings:"Paramètres" };
+const routeNames = { dashboard:"Vue générale", campaigns:"Campagnes", geography:"Ciblage géographique", simulator:"Simulateur", relay:"Partage volontaire", reports:"Rapports & exports", settings:"Paramètres", cellular:"Réseau mobile & antennes" };
 let campaigns = [];
 let toastTimer;
 
@@ -29,7 +29,75 @@ async function log(action, detail) { await addActivity({ action, detail }); }
 function currentRoute() { const route = location.hash.slice(1); return routeNames[route] ? route : "dashboard"; }
 function setRoute(route) { location.hash = route; sidebar.classList.remove("open"); }
 
-function campaignRows(items) {
+function cellular() {
+  const native = !!window.AndroidBridge?.getCellSnapshot;
+  const key = localStorage.getItem("ae.opencellid.key") || "";
+  return heading("DIAGNOSTIC RADIO","Réseau mobile & antennes","Lecture des cellules exposées par le modem Android et cartographie des positions connues.",button("Lire les cellules du téléphone","scan-cells","btn primary")) +
+    `<div class="grid two-col">
+      ${panel('<h2>Accès au modem</h2><div class="notice info">Le téléphone lit les informations radio que son modem et Android autorisent à exposer. Android peut ne fournir que la cellule enregistrée ou une liste partielle de voisines.</div><div class="metric-row"><span>Source</span><strong>${native ? "Android TelephonyManager" : "Non disponible en mode Web"}</strong></div><div class="metric-row"><span>Technologies</span><strong>GSM · UMTS · LTE · NR</strong></div><div class="metric-row"><span>Cellule active</span><strong id="serving-cell-status">En attente de lecture</strong></div><p class="help">Autorisations : localisation précise et état du téléphone. Aucune émission ni modification du réseau.</p>') }
+      ${panel('<h2>Base cartographique OpenCelliD</h2><p>Une clé API OpenCelliD est nécessaire pour rechercher les coordonnées estimées des cellules observées.</p><div class="field"><label for="opencellid-key">Clé API personnelle</label><input id="opencellid-key" type="password" autocomplete="off" value="${escapeHTML(key)}" placeholder="Votre clé OpenCelliD"></div><div class="actions" style="margin-top:10px">'+button("Enregistrer la clé","save-cell-key","btn light")+' '+button("Cartographier les cellules","map-cells","btn primary")+'</div><p class="help">La clé est conservée uniquement dans le stockage local de cette application et envoyée à OpenCelliD lors des recherches. Attribution : OpenCelliD, licence CC BY-SA 4.0.</p>') }
+    </div>
+    ${panel('<div class="row-head"><h2>Cellules détectées</h2><span class="muted" id="cell-count">Aucune lecture</span></div><div id="cell-results" class="empty">Appuyez sur « Lire les cellules du téléphone » pour commencer.</div>')}
+    ${panel('<div class="row-head"><h2>Carte des cellules</h2><span class="muted" id="map-status">Coordonnées non chargées</span></div><div id="cell-map" class="cell-map"></div><p class="help">Les points sont des positions estimées de cellules logiques issues d’OpenCelliD, pas une preuve de l’emplacement exact d’un pylône. Plusieurs cellules peuvent partager un même site physique.</p>')}`;
+}
+async function scanCellRadio() {
+  if (!window.AndroidBridge?.getCellSnapshot) { notify("La lecture du modem exige l’APK Android."); return; }
+  if (!window.__aeCellSnapshot) {
+    try { window.__aeCellSnapshot = JSON.parse(window.AndroidBridge.getCellSnapshot()); }
+    catch (error) { notify("Réponse du modem illisible."); return; }
+  }
+  const data = window.__aeCellSnapshot;
+  if (!data.ok && data.error === "PERMISSION_REQUIRED") {
+    window.AndroidBridge.requestCellPermissions();
+    document.querySelector("#serving-cell-status").textContent = "Autorisation demandée";
+    return;
+  }
+  if (!data.ok) { notify(data.message || "Lecture radio impossible."); return; }
+  const cells = data.cells || [];
+  const serving = cells.find(cell => cell.registered);
+  document.querySelector("#serving-cell-status").textContent = serving ? serving.radio + " · " + serving.cellId : "Non exposée par Android";
+  document.querySelector("#cell-count").textContent = cells.length + " cellule(s) · " + dateFmt(data.capturedAt);
+  const rows = cells.map((cell,index) => `<tr><td>${cell.registered ? '<span class="badge active">Connectée</span>' : '<span class="badge">Voisine</span>'}</td><td>${escapeHTML(cell.radio)}</td><td>${escapeHTML(cell.mcc)} / ${escapeHTML(cell.mnc)}</td><td>${escapeHTML(cell.area)}</td><td>${escapeHTML(cell.cellId)}</td><td>${escapeHTML(cell.physicalId)}</td><td>${escapeHTML(cell.dbm)} dBm</td></tr>`).join("");
+  document.querySelector("#cell-results").innerHTML = cells.length ? '<div class="table-wrap"><table><thead><tr><th>Rôle</th><th>Radio</th><th>MCC/MNC</th><th>LAC/TAC</th><th>Cell ID</th><th>PCI/PSC</th><th>Signal</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<div class="empty">Android n’a fourni aucune cellule. Vérifiez la SIM, le réseau mobile, la localisation et réessayez.</div>';
+}
+async function mapCellRadio() {
+  const data = window.__aeCellSnapshot;
+  const key = localStorage.getItem("ae.opencellid.key") || "";
+  if (!data?.ok) { notify("Lisez d’abord les cellules du téléphone."); return; }
+  if (!key) { notify("Ajoutez votre clé API OpenCelliD."); return; }
+  const eligible = (data.cells || []).filter(c => c.mcc && c.mnc && Number(c.area) >= 0 && Number(c.cellId) >= 0 && c.radio !== "UNKNOWN");
+  const status = document.querySelector("#map-status");
+  status.textContent = "Recherche de " + eligible.length + " cellule(s)…";
+  const found = [];
+  for (const cell of eligible) {
+    try {
+      const raw = window.AndroidBridge.lookupCell(key, cell.radio, String(cell.mcc), String(cell.mnc), String(cell.area), String(cell.cellId));
+      const result = JSON.parse(raw);
+      if (result.ok && Number.isFinite(Number(result.lat)) && Number.isFinite(Number(result.lon))) found.push({ ...cell, lat:Number(result.lat), lon:Number(result.lon), range:Number(result.range || 0), samples:Number(result.samples || 0) });
+    } catch (error) { /* Une cellule inconnue n’interrompt pas les autres recherches. */ }
+  }
+  if (!window.L) { status.textContent = "Bibliothèque cartographique indisponible"; notify("Connexion Internet requise pour afficher la carte."); return; }
+  const mapNode = document.querySelector("#cell-map");
+  if (window.__aeLeafletMap) { window.__aeLeafletMap.remove(); window.__aeLeafletMap = null; }
+  const map = window.L.map(mapNode).setView([12.3714, -1.5197], 11);
+  window.__aeLeafletMap = map;
+  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" }).addTo(map);
+  for (const cell of found) {
+    const marker = window.L.marker([cell.lat,cell.lon]).addTo(map);
+    marker.bindPopup("<strong>"+(cell.registered?"Cellule enregistrée":"Cellule voisine")+"</strong><br>"+escapeHTML(cell.radio)+" · CID "+escapeHTML(cell.cellId)+"<br>"+escapeHTML(cell.mcc)+"/"+escapeHTML(cell.mnc)+" · LAC/TAC "+escapeHTML(cell.area)+"<br>Signal observé : "+escapeHTML(cell.dbm)+" dBm<br>Précision/rayon déclaré : "+escapeHTML(cell.range)+" m");
+  }
+  if (found.length) {
+    const bounds = window.L.latLngBounds(found.map(c => [c.lat,c.lon]));
+    map.fitBounds(bounds.pad(0.2), { maxZoom:14 });
+  }
+  status.textContent = found.length + " position(s) trouvée(s) sur " + eligible.length + " cellule(s) recherchée(s).";
+  if (!found.length) notify("Aucune position connue pour ces identifiants dans OpenCelliD.");
+}
+window.onCellPermissionsResult = granted => {
+  window.__aeCellSnapshot = null;
+  if (granted) { scanCellRadio(); } else notify("Autorisations refusées : lecture radio indisponible.");
+};
+\nfunction campaignRows(items) {
   if (!items.length) return '<div class="empty">Aucune campagne pour le moment. Créez votre première campagne.</div>';
   return `<div class="table-wrap"><table><thead><tr><th>Campagne</th><th>Statut</th><th>Dernière modification</th><th>Zone</th><th>Actions</th></tr></thead><tbody>${items.map(c => `<tr><td><strong>${escapeHTML(c.title)}</strong><br><span class="muted">${escapeHTML(c.message.slice(0,58))}${c.message.length>58?"…":""}</span></td><td>${badge(c.status)}</td><td>${dateFmt(c.updatedAt)}</td><td>${c.radiusKm != null && c.radiusKm !== "" ? fmt(c.radiusKm)+" km" : "Non définie"}</td><td><div class="actions">${button("Modifier","edit","btn small light",`data-id="${escapeHTML(c.id)}"`)}${button(c.status==="archived"?"Réactiver":"Archiver","archive","btn small light",`data-id="${escapeHTML(c.id)}"`)}${button("Supprimer","delete","btn small danger",`data-id="${escapeHTML(c.id)}"`)}</div></td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -104,9 +172,9 @@ async function render() {
   await refresh();
   const route=currentRoute(); titleNode.textContent=routeNames[route];
   document.querySelectorAll("[data-route]").forEach(a=>a.classList.toggle("active",a.dataset.route===route));
-  const views={dashboard,campaigns:campaignsPage,geography,simulator,relay,reports,settings};
+  const views={dashboard,campaigns:campaignsPage,geography,simulator,relay,reports,settings,cellular};
   root.innerHTML=await views[route]();
-  if(route==="settings") document.querySelector("#sw-state").textContent=("serviceWorker" in navigator)?"Disponible si HTTPS":"Non pris en charge";
+  if(route==="settings") document.querySelector("#sw-state").textContent=("serviceWorker" in navigator)?"Disponible si HTTPS":"Non pris en charge";\n  if(route==="cellular") { window.__aeCellSnapshot = null; }
 }
 function formValues(form) { return Object.fromEntries(new FormData(form).entries()); }
 async function onSubmit(event) {
@@ -143,7 +211,7 @@ async function onSubmit(event) {
 async function onClick(event) {
   const target=event.target.closest("[data-action]"); if(!target)return;
   const {action,id}=target.dataset;
-  if(action==="new"){root.innerHTML=campaignForm();titleNode.textContent="Nouvelle campagne";return;}
+  if(action==="scan-cells"){window.__aeCellSnapshot=null;await scanCellRadio();return;}\n  if(action==="save-cell-key"){const value=document.querySelector("#opencellid-key")?.value.trim()||"";if(value)localStorage.setItem("ae.opencellid.key",value);else localStorage.removeItem("ae.opencellid.key");notify("Clé OpenCelliD enregistrée sur cet appareil.");return;}\n  if(action==="map-cells"){await mapCellRadio();return;}\n  if(action==="new"){root.innerHTML=campaignForm();titleNode.textContent="Nouvelle campagne";return;}
   if(action==="go-campaigns"){setRoute("campaigns");return;}
   if(action==="go-simulator"){setRoute("simulator");return;}
   if(action==="edit"){const c=campaigns.find(x=>x.id===id);if(c){root.innerHTML=campaignForm(c);titleNode.textContent="Modifier la campagne";}return;}
