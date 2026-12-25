@@ -1,6 +1,6 @@
 import { circleAreaKm2, estimatePopulation, haversineDistanceMeters, simulateVoluntarySpread } from "./core/math.js";
 import { validateCampaign, safeNumber } from "./core/validators.js";
-import { getCampaigns, saveCampaign, deleteCampaign, addActivity, getActivity, clearAllData } from "./services/database.js";
+import { getCampaigns, saveCampaign, deleteCampaign, addActivity, getActivity, clearAllData, getStorageMode } from "./services/database.js";
 import { exportJSON, exportCSV } from "./services/export.js";
 
 const root = document.querySelector("#app");
@@ -40,7 +40,7 @@ function dashboard() {
   const recent = [...campaigns].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5);
   return heading("ESPACE DE PILOTAGE","Vue générale","Suivez vos campagnes, vos zones de ciblage et vos simulations.",button("＋ Nouvelle campagne","new","btn primary"))+
     `<div class="grid stats-grid">${stat("Campagnes au total",campaigns.length,"Enregistrées sur cet appareil")}${stat("Actives",active,"Statut de gestion")}${stat("Brouillons",drafts,"À préparer")}${stat("Archivées",archived,"Historique conservé")}</div>`+
-    `<div class="grid two-col">${panel("<h2>Campagnes récentes</h2>"+campaignRows(recent))}${panel('<h2>État du système</h2><div class="notice info">Mode local actif. Les données restent dans le navigateur de cet appareil.</div><div class="metric-row"><span>Stockage</span><strong>IndexedDB</strong></div><div class="metric-row"><span>Diffusion radio CBC</span><strong>Non connectée</strong></div><div class="metric-row"><span>Envoi automatique</span><strong>Désactivé</strong></div><div class="divider"></div><h3>Prochaine étape</h3><p>Créez une campagne, définissez sa zone puis lancez une simulation volontaire. Aucun signal radio ne sera émis.</p>'+button("Ouvrir le simulateur","go-simulator","btn primary"))}</div>`;
+    `<div class="grid two-col">${panel("<h2>Campagnes récentes</h2>"+campaignRows(recent))}${panel('<h2>État du système</h2><div class="notice info">Mode local actif. Les données restent dans le navigateur de cet appareil.</div><div class="metric-row"><span>Stockage</span><strong>Local — voir Paramètres</strong></div><div class="metric-row"><span>Diffusion radio CBC</span><strong>Non connectée</strong></div><div class="metric-row"><span>Envoi automatique</span><strong>Désactivé</strong></div><div class="divider"></div><h3>Prochaine étape</h3><p>Créez une campagne, définissez sa zone puis lancez une simulation volontaire. Aucun signal radio ne sera émis.</p>'+button("Ouvrir le simulateur","go-simulator","btn primary"))}</div>`;
 }
 function campaignForm(c={}) {
   const editing=!!c.id;
@@ -96,7 +96,7 @@ async function reports() {
 }
 function settings() {
   return heading("CONFIGURATION","Paramètres","État de l'application et gestion de vos données locales.")+
-  `<div class="grid two-col">${panel('<h2>État des services</h2><div class="metric-row"><span>Application</span><strong>Prototype PWA</strong></div><div class="metric-row"><span>Base locale</span><strong>IndexedDB (avec repli mémoire)</strong></div><div class="metric-row"><span>Service Worker</span><strong id="sw-state">Vérification…</strong></div><div class="metric-row"><span>Adaptateur Cell Broadcast</span><strong>DÉSACTIVÉ</strong></div>')}${panel('<h2>Gestion des données</h2><p>La suppression est définitive pour les données stockées localement dans ce navigateur.</p>'+button("Effacer toutes les données locales","clear-data","btn danger")+'<div class="divider"></div><div class="notice">Aucune donnée n'est envoyée vers un serveur par cette version.</div>')}</div>`;
+  `<div class="grid two-col">${panel('<h2>État des services</h2><div class="metric-row"><span>Application</span><strong>Prototype PWA</strong></div><div class="metric-row"><span>Base locale</span><strong>${storageMode === "indexeddb" ? "IndexedDB persistant" : "Mémoire temporaire (non persistante)"}</strong></div><div class="metric-row"><span>Service Worker</span><strong id="sw-state">Vérification…</strong></div><div class="metric-row"><span>Adaptateur Cell Broadcast</span><strong>DÉSACTIVÉ</strong></div>')}${panel('<h2>Gestion des données</h2><p>La suppression est définitive pour les données stockées localement dans ce navigateur.</p>'+button("Effacer toutes les données locales","clear-data","btn danger")+'<div class="divider"></div><div class="notice">Aucune donnée n&#39;est envoyée vers un serveur par cette version.</div>')}</div>`;
 }
 async function render() {
   await refresh();
