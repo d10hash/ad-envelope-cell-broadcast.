@@ -1,0 +1,16 @@
+function download(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export function exportJSON(data) {
+  download(JSON.stringify({ schema: "AD-ENVELOPE-EXPORT/1", exportedAt: new Date().toISOString(), data }, null, 2), "ad-envelope-export.json", "application/json;charset=utf-8");
+}
+export function exportCSV(campaigns) {
+  const columns = ["id","title","status","createdAt","updatedAt","latitude","longitude","radiusKm","message"];
+  const escape = value => '"' + String(value ?? "").replaceAll('"','""') + '"';
+  const rows = [columns.join(","), ...campaigns.map(item => columns.map(key => escape(item[key])).join(","))];
+  download("\uFEFF" + rows.join("\r\n"), "ad-envelope-campaigns.csv", "text/csv;charset=utf-8");
+}
