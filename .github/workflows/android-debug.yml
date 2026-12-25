@@ -54,9 +54,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Restore stable debug signing key
+        run: |
+          base64 --decode android/ci-debug-keystore.b64 > android/ci-debug.keystore
+          keytool -list -keystore android/ci-debug.keystore -storepass android -alias ad-envelope-debug
+
       - name: Assemble debug APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK signature and print certificate
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee android/app/build/outputs/apk/debug/SIGNING-CERTIFICATE.txt
 
       - name: Generate APK checksum
         run: sha256sum android/app/build/outputs/apk/debug/app-debug.apk > android/app/build/outputs/apk/debug/SHA256SUMS.txt
@@ -68,5 +78,6 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/apk/debug/SHA256SUMS.txt
+            android/app/build/outputs/apk/debug/SIGNING-CERTIFICATE.txt
           if-no-files-found: error
           retention-days: 30
