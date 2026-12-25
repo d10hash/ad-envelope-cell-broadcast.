@@ -7,8 +7,8 @@
 - Web assets are copied into the APK during Gradle's `syncWebAssets` task. No server, CDN or deployment is required at runtime.
 - `WebViewAssetLoader` serves the packaged files from the HTTPS-like `appassets.androidplatform.net` origin.
 - JavaScript and DOM storage are enabled for the existing application. File/content URL access and mixed content are disabled.
-- No Android network, SMS, location, telephony or radio permissions are declared.
-- The JavaScript bridge exposes only an explicit Android share-sheet operation for user-requested campaign sharing and exports.
+- The manifest declares INTERNET, ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION and READ_PHONE_STATE. Location and phone-state permissions are requested at runtime only when radio/GPS diagnostics are used.
+- The JavaScript bridge exposes explicit operations for reading Android cell information, requesting permissions, querying OpenCelliD and opening the Android share sheet.
 
 ## Build environment
 
@@ -16,7 +16,7 @@
 - Gradle 8.9
 - Android Gradle Plugin 8.7.3
 - Android compile SDK 35
-- Minimum Android API 23
+- Minimum Android API 23 (Android 6.0)
 - Debug variant: `assembleDebug`
 - Debug certificate SHA-256: `05:EE:52:92:DE:67:11:A9:34:CA:CD:D4:49:2A:76:F8:C0:CE:77:AD:FC:99:B7:42:FD:D8:F2:13:53:99:E5:A5`
 
