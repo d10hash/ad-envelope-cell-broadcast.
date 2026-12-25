@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="AD ENVELOPE — gestion de campagnes et simulation de diffusion volontaire.">
+  <title>AD ENVELOPE</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="AD ENVELOPE accueil">
+        <span class="brand-mark">AE</span><span><strong>AD ENVELOPE</strong><small>Campaign Studio</small></span>
+      </a>
+      <nav class="nav-list" aria-label="Navigation principale">
+        <a href="#dashboard" data-route="dashboard">Vue générale</a>
+        <a href="#campaigns" data-route="campaigns">Campagnes</a>
+        <a href="#geography" data-route="geography">Ciblage géographique</a>
+        <a href="#simulator" data-route="simulator">Simulateur</a>
+        <a href="#relay" data-route="relay">Partage volontaire</a>
+        <a href="#reports" data-route="reports">Rapports & exports</a>
+        <a href="#settings" data-route="settings">Paramètres</a>
+      </nav>
+      <div class="sidebar-foot"><span class="status-dot"></span> Mode local · Aucun CBC connecté</div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menu-toggle" aria-label="Ouvrir le menu">☰</button>
+        <div><span class="eyebrow">ESPACE DE PILOTAGE</span><strong id="page-title">Vue générale</strong></div>
+        <span class="local-pill">LOCAL</span>
+      </header>
+      <div id="app" class="page-content" aria-live="polite">
+        <section class="panel"><h1>Chargement…</h1><p>Initialisation de l'espace de travail.</p></section>
+      </div>
+      <footer class="app-footer">AD ENVELOPE · Prototype logiciel · Cell Broadcast non connecté</footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
