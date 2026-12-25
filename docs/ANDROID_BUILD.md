@@ -18,6 +18,7 @@
 - Android compile SDK 35
 - Minimum Android API 23
 - Debug variant: `assembleDebug`
+- Debug certificate SHA-256: `05:EE:52:92:DE:67:11:A9:34:CA:CD:D4:49:2A:76:F8:C0:CE:77:AD:FC:99:B7:42:FD:D8:F2:13:53:99:E5:A5`
 
 ## Reproducible build
 
@@ -34,7 +35,9 @@ Output:
 
 `android/app/build/outputs/apk/debug/app-debug.apk`
 
-GitHub Actions uploads the APK and its SHA-256 checksum as `ad-envelope-android-debug` for 30 days. The workflow does not publish a release, deploy a website, or change repository visibility.
+GitHub Actions restores the dedicated debug-only signing keystore from `android/ci-debug-keystore.b64`, builds the APK, verifies its Android signature with `apksigner`, and uploads the APK, checksum and signer report as `ad-envelope-android-debug` for 30 days. The signing certificate fingerprint is also displayed in the app Settings screen.
+
+**Security boundary:** the keystore in this public prototype repository is intentionally a test-only debug key with a public password. It provides a stable installation/update identity for this debug prototype, but it is not secret and MUST NOT be used to sign a production release or a Play Store app. A production release requires a separate private signing key stored outside the repository (for example in protected GitHub Actions secrets). The workflow does not publish a release, deploy a website, or change repository visibility.
 
 ## Installation
 
