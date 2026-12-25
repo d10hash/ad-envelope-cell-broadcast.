@@ -1,4 +1,8 @@
 function download(content, filename, type) {
+  if (window.AndroidBridge?.shareText) {
+    window.AndroidBridge.shareText(filename, content, type.split(";")[0]);
+    return;
+  }
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
