@@ -19,3 +19,15 @@ test("audience nulle ne provoque pas de division par zéro", () => {
   assert.equal(result.percentage,0);
 });
 test("paramètre hors limites rejeté", () => assert.throws(() => simulateVoluntarySpread({probability:2}), RangeError));
+
+test("population initiale fractionnaire rejetée", () => {
+  assert.throws(() => simulateVoluntarySpread({initial: 1.5}), RangeError);
+});
+test("population initiale négative rejetée", () => {
+  assert.throws(() => simulateVoluntarySpread({initial: -1}), RangeError);
+});
+test("population initiale supérieure au plafond bornée", () => {
+  const result = simulateVoluntarySpread({initial: 12, audienceCap: 5, generations: 0});
+  assert.equal(result.reached, 5);
+  assert.equal(result.percentage, 100);
+});
