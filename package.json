@@ -1,0 +1,12 @@
+{
+  "name": "ad-envelope-cell-broadcast",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA de gestion de campagnes et simulation de diffusion volontaire",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "engines": { "node": ">=20" }
+}
