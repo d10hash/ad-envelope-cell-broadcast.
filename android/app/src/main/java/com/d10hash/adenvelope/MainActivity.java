@@ -145,7 +145,7 @@ public final class MainActivity extends Activity {
 
     private static int physicalId(CellIdentity identity) {
         if (identity instanceof android.telephony.CellIdentityLte) return ((android.telephony.CellIdentityLte) identity).getPci();
-        if (identity instanceof android.telephony.CellIdentityGsm) return ((android.telephony.CellIdentityGsm) identity).getBsic();
+        if (identity instanceof android.telephony.CellIdentityGsm) return Build.VERSION.SDK_INT >= 24 ? ((android.telephony.CellIdentityGsm) identity).getBsic() : -1;
         if (identity instanceof android.telephony.CellIdentityWcdma) return ((android.telephony.CellIdentityWcdma) identity).getPsc();
         if (Build.VERSION.SDK_INT >= 29 && identity instanceof android.telephony.CellIdentityNr) return ((android.telephony.CellIdentityNr) identity).getPci();
         return -1;
