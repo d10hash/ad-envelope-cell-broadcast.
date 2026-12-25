@@ -6,6 +6,10 @@ android {
     namespace 'com.d10hash.adenvelope'
     compileSdk 35
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId 'com.d10hash.adenvelope'
         minSdk 23
