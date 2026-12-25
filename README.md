@@ -7,7 +7,7 @@ Application web progressive (PWA) de gestion de campagnes, de ciblage géographi
 ## Démarrage
 
 - Ouvrir `index.html` pour une consultation simple.
-- Pour les fonctions PWA (installation, service worker), publier le dépôt avec GitHub Pages ou servir le dossier en HTTPS / localhost.
+- Pour tester les fonctions PWA (installation, service worker), servir le dossier en HTTPS ou sur localhost. Le projet reste en développement : aucun déploiement ni publication de l'application n'est effectué dans cette phase.
 - Aucun paquet npm n'est requis pour l'application.
 - Pour les tests : Node.js 20 ou plus récent, puis `npm test`.
 
@@ -56,9 +56,9 @@ Les données restent dans le navigateur de l'appareil. Il n'y a ni collecte de n
 - `src/app.js` : navigation et écrans.
 - `tests/` : tests des formules et validations.
 
-## Déploiement GitHub Pages
+## État de publication
 
-Dans GitHub : Settings → Pages → Deploy from a branch → `main` → `/ (root)`. Attendre la fin du déploiement puis ouvrir l'URL affichée. Le service worker exige HTTPS (GitHub Pages le fournit).
+L'application n'est pas publiée et aucun déploiement n'est configuré dans cette phase. Les tests locaux peuvent être réalisés sur localhost ou sur un serveur HTTPS privé. La présence du dépôt GitHub ne signifie pas que l'application est déployée.
 
 ## Licence
 
