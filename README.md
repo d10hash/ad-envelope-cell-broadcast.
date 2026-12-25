@@ -6,6 +6,12 @@ Application web progressive (PWA) de gestion de campagnes, de ciblage géographi
 
 ## Démarrage
 
+### Application Android Debug
+
+Le projet Android natif est dans `android/`. La compilation est automatisée par GitHub Actions dans `.github/workflows/android-debug.yml`. À chaque push sur `main` (et sur lancement manuel), le workflow construit `app-debug.apk` et le publie comme artefact téléchargeable GitHub Actions pendant 30 jours. Cet APK est une version de test non signée pour distribution publique. Il embarque les ressources web localement via Android WebView Asset Loader et utilise la feuille de partage Android pour les campagnes et les exports. Aucune permission réseau ni fonction radio Cell Broadcast n'est ajoutée.
+
+Pour le récupérer : ouvrir l'onglet **Actions**, choisir **Build Android Debug APK**, ouvrir la dernière exécution réussie et télécharger l'artefact **ad-envelope-android-debug**.
+
 - Ouvrir `index.html` pour une consultation simple.
 - Pour tester les fonctions PWA (installation, service worker), servir le dossier en HTTPS ou sur localhost. Le projet reste en développement : aucun déploiement ni publication de l'application n'est effectué dans cette phase.
 - Aucun paquet npm n'est requis pour l'application.
