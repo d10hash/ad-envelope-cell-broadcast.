@@ -2,7 +2,7 @@
 
 ## Tests automatisés
 
-Exécuter `npm test` avec Node.js 20+. Les tests couvrent les formules de surface, population, Haversine, simulateur et validation des campagnes.
+Exécuter `npm test` avec Node.js 20+. Les tests couvrent les formules de surface, population, Haversine, simulateur, validation des campagnes et neutralisation des formules CSV.
 
 ## Vérifications manuelles navigateur
 
