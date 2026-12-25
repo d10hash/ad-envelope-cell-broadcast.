@@ -364,8 +364,19 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        if (webView == null) {
+            super.onBackPressed();
+            return;
+        }
+        // Close the mobile navigation drawer before navigating back or leaving the app.
+        webView.evaluateJavascript(
+                "(function(){return !!(window.__aeCloseSidebar && window.__aeCloseSidebar());})()",
+                handled -> {
+                    if ("true".equals(handled)) return;
+                    if (webView != null && webView.canGoBack()) webView.goBack();
+                    else finish();
+                }
+        );
     }
 
     @Override

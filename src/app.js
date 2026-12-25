@@ -27,7 +27,64 @@ function notify(message) {
 async function refresh() { campaigns = await getCampaigns(); }
 async function log(action, detail) { await addActivity({ action, detail }); }
 function currentRoute() { const route = location.hash.slice(1); return routeNames[route] ? route : "dashboard"; }
-function setRoute(route) { location.hash = route; sidebar.classList.remove("open"); }
+function setRoute(route) { location.hash = route; closeSidebar(); }
+
+const menuToggle = document.querySelector("#menu-toggle");
+const menuBackdrop = document.querySelector("#sidebar-backdrop");
+const mobileNavigation = () => window.matchMedia("(max-width: 900px)").matches;
+function closeSidebar() {
+  sidebar.classList.remove("open");
+  menuBackdrop?.classList.remove("visible");
+  menuToggle?.setAttribute("aria-expanded", "false");
+  menuToggle?.setAttribute("aria-label", "Ouvrir le menu");
+  document.body.classList.remove("menu-open");
+  if (mobileNavigation()) sidebar.inert = true;
+}
+function openSidebar() {
+  if (!mobileNavigation()) return;
+  sidebar.inert = false;
+  sidebar.classList.add("open");
+  menuBackdrop?.classList.add("visible");
+  menuToggle?.setAttribute("aria-expanded", "true");
+  menuToggle?.setAttribute("aria-label", "Fermer le menu");
+  document.body.classList.add("menu-open");
+}
+function toggleSidebar() {
+  if (sidebar.classList.contains("open")) closeSidebar();
+  else openSidebar();
+}
+window.__aeCloseSidebar = () => {
+  const wasOpen = sidebar.classList.contains("open");
+  if (wasOpen) closeSidebar();
+  return wasOpen;
+};
+if (mobileNavigation()) sidebar.inert = true;
+window.addEventListener("resize", () => {
+  if (!mobileNavigation()) {
+    sidebar.inert = false;
+    closeSidebar();
+  } else if (!sidebar.classList.contains("open")) {
+    sidebar.inert = true;
+  }
+});
+menuToggle?.addEventListener("click", toggleSidebar);
+menuBackdrop?.addEventListener("click", closeSidebar);
+sidebar.querySelectorAll("a").forEach(link => link.addEventListener("click", closeSidebar));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && sidebar.classList.contains("open")) {
+    closeSidebar();
+    menuToggle?.focus();
+  }
+});
+let touchStartX = null;
+sidebar.addEventListener("touchstart", event => {
+  touchStartX = event.changedTouches[0]?.clientX ?? null;
+}, { passive:true });
+sidebar.addEventListener("touchend", event => {
+  const endX = event.changedTouches[0]?.clientX;
+  if (touchStartX !== null && Number.isFinite(endX) && touchStartX - endX > 60) closeSidebar();
+  touchStartX = null;
+}, { passive:true });
 
 function cellular() {
   const native = !!window.AndroidBridge?.getCellSnapshot;
@@ -271,7 +328,6 @@ async function onClick(event) {
 }
 root.addEventListener("submit",onSubmit);
 root.addEventListener("click",onClick);
-window.addEventListener("hashchange",render);
-document.querySelector("#menu-toggle").addEventListener("click",()=>sidebar.classList.toggle("open"));
+window.addEventListener("hashchange",()=>{closeSidebar();render();});
 if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) navigator.serviceWorker.register("./service-worker.js").catch(()=>{});
 render().catch(error=>{root.innerHTML=panel("<h2>Erreur d'initialisation</h2><p>"+escapeHTML(error.message)+"</p>");});
