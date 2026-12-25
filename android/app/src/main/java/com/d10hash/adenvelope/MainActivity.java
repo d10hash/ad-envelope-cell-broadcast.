@@ -236,12 +236,20 @@ public final class MainActivity extends Activity {
     }
 
 
+    private static String errorResponse(String code) {
+        JSONObject failed = new JSONObject();
+        try { failed.put("ok", false); failed.put("error", code); }
+        catch (JSONException ignored) { }
+        return failed.toString();
+    }
+
     private static String lookupOpenCellIdArea(String key, double latitude, double longitude, double radiusKm, String mcc) {
         HttpURLConnection connection = null;
         try {
-            if (key == null || key.trim().isEmpty()) return "{\\"ok\\":false,\\"error\\":\\"API_KEY_REQUIRED\\"}";
-            if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || radiusKm <= 0 || radiusKm > 30)
-                return "{\\"ok\\":false,\\"error\\":\\"INVALID_AREA\\"}";
+            if (key == null || key.trim().isEmpty()) return errorResponse("API_KEY_REQUIRED");
+            if (!Double.isFinite(latitude) || !Double.isFinite(longitude) || latitude < -90 || latitude > 90
+                    || longitude < -180 || longitude > 180 || !Double.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 30)
+                return errorResponse("INVALID_AREA");
             double latDelta = radiusKm / 111.32;
             double lonDelta = radiusKm / (111.32 * Math.max(0.1, Math.cos(Math.toRadians(latitude))));
             String bbox = (latitude - latDelta) + "," + (longitude - lonDelta) + "," + (latitude + latDelta) + "," + (longitude + lonDelta);
@@ -257,7 +265,7 @@ public final class MainActivity extends Activity {
             connection.setRequestProperty("Accept", "application/json");
             int status = connection.getResponseCode();
             InputStream stream = status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream();
-            if (stream == null) return "{\\"ok\\":false,\\"error\\":\\"HTTP_" + status + "\\"}";
+            if (stream == null) return errorResponse("HTTP_" + status);
             BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             StringBuilder body = new StringBuilder();
             String line;
@@ -272,14 +280,18 @@ public final class MainActivity extends Activity {
             return response.toString();
         } catch (Exception error) {
             JSONObject failed = new JSONObject();
-            try { failed.put("ok", false); failed.put("error", "AREA_LOOKUP_FAILED"); failed.put("message", error.getClass().getSimpleName()); }
-            catch (JSONException ignored) { }
+            try {
+                failed.put("ok", false);
+                failed.put("error", "AREA_LOOKUP_FAILED");
+                failed.put("message", error.getClass().getSimpleName());
+            } catch (JSONException ignored) { }
             return failed.toString();
         } finally {
             if (connection != null) connection.disconnect();
         }
     }
-\n    private final class NativeBridge {
+
+    private final class NativeBridge {
         @JavascriptInterface
         public String getSigningCertificateSha256() {
             try {
